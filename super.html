@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super English Adventure</title>
+    <style>
+        /* יבוא פונטים - פונט פיקסלים באנגלית ופונט רגיל לערבית/עברית */
+        @import url('https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka+One&family=Press+Start+2P&family=Tajawal:wght@500;700&family=Rubik:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Tajawal', sans-serif;
+            overflow: hidden;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * 4 / 3);
+            max-height: calc(100vw * 3 / 4);
+            background-color: #5C94FC; /* צבע שמיים קלאסי של מריו */
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            color: white;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Start Screen */
+        h1.mario-title {
+            font-family: 'Luckiest Guy', cursive;
+            color: #E52521; /* אדום מריו */
+            font-size: 50px;
+            letter-spacing: 2px;
+            text-shadow: 4px 4px 0 #000, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff;
+            margin-bottom: 10px;
+            text-align: center;
+            line-height: 1.1;
+            direction: ltr;
+        }
+
+        h2.teacher {
+            color: #fff;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 24px;
+            letter-spacing: 1px;
+            direction: ltr;
+        }
+
+        .instructions {
+            background: #f8ad50;
+            color: #000;
+            padding: 15px 30px;
+            border: 4px solid #fff;
+            border-radius: 10px;
+            font-size: 22px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 4px 4px 0 #000;
+        }
+
+        .instructions p { margin: 5px 0; }
+        
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #student-name {
+            padding: 12px;
+            font-size: 20px;
+            font-family: 'Tajawal', sans-serif;
+            border: 4px solid #000;
+            border-radius: 5px;
+            width: 250px;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .mario-btn {
+            background: #E52521;
+            color: white;
+            border: 4px solid #fff;
+            padding: 15px 40px;
+            font-size: 24px;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #000;
+            transition: all 0.1s;
+        }
+
+        .mario-btn:hover { background: #ff4541; transform: translateY(-2px); }
+        .mario-btn:active { transform: translateY(2px); box-shadow: 2px 2px 0 #000; }
+
+        .teacher-btn {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: #4CAF50;
+            color: white;
+            border: 2px solid #fff;
+            padding: 8px 15px;
+            font-size: 16px;
+            font-family: 'Tajawal', sans-serif;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #000;
+            border-radius: 5px;
+        }
+
+        /* Teacher Dashboard */
+        #dashboard-screen {
+            font-family: 'Tajawal', sans-serif;
+            direction: rtl;
+        }
+
+        .dashboard-container {
+            background: #fff;
+            color: #000;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-height: 80%;
+            overflow-y: auto;
+            border: 5px solid #E52521;
+        }
+
+        .dashboard-container h2 {
+            text-align: center;
+            margin-top: 0;
+            color: #E52521;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th { background: #f0f0f0; }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            color: white;
+            text-shadow: 2px 2px 0 #000;
+            pointer-events: none;
+            z-index: 10;
+            direction: ltr;
+        }
+
+        /* Question Modal */
+        #question-box {
+            background: #fff;
+            color: #000;
+            padding: 40px;
+            border: 8px solid #E52521;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 600px;
+            width: 95%;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.7);
+            font-family: 'Tajawal', sans-serif;
+            overflow: hidden;
+        }
+
+        #q-instruction { 
+            font-size: clamp(20px, 4vw, 28px); 
+            font-weight: bold;
+            margin-bottom: 20px; 
+            color: #000; 
+            border-bottom: 3px dashed #ccc;
+            padding-bottom: 10px;
+        }
+        
+        #q-main { 
+            font-size: clamp(40px, 8vw, 70px); /* يتأقلم مع حجم الشاشة */
+            margin-bottom: 30px; 
+            font-family: 'Fredoka One', cursive; /* خط طفولي واضح وممتاز للغة الإنجليزية */
+            direction: ltr;
+            white-space: nowrap; /* يمنع الكلمة من النزول لسطرين */
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            direction: ltr;
+        }
+
+        .option-btn {
+            background: #f9f9f9;
+            color: #000;
+            border: 4px solid #888;
+            border-radius: 10px;
+            padding: 15px 20px;
+            font-size: 24px;
+            font-family: 'Fredoka One', cursive; /* خط واضح للخيارات */
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #888;
+            transition: all 0.1s;
+        }
+
+        .option-btn:hover { background: #5C94FC; color: white; border-color: #000; box-shadow: 4px 4px 0 #000; }
+        
+        .option-btn.wrong-shake {
+            animation: shake 0.4s;
+            background: #E52521;
+            color: white;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Feedback */
+        #feedback-message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 30px;
+            color: #FFD700;
+            text-shadow: 3px 3px 0 #000;
+            z-index: 200;
+            pointer-events: none;
+            direction: ltr;
+        }
+
+        .float-anim { animation: flyUpAndFade 1.5s forwards; }
+
+        @keyframes flyUpAndFade {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            20% { transform: translate(-50%, -60%) scale(1.2); opacity: 1; }
+            80% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -120%) scale(1); opacity: 0; }
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            justify-content: space-between;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .mc-left-group { display: flex; gap: 15px; pointer-events: auto; }
+        
+        .mc-btn {
+            background: rgba(255, 255, 255, 0.4);
+            border: 3px solid #fff;
+            color: #000;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            font-size: 30px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            touch-action: none;
+            pointer-events: auto;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .mc-btn:active { background: rgba(255, 255, 255, 0.8); }
+
+        @media (max-width: 850px) {
+            #mobile-controls { display: flex; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div id="hud">
+        <div id="score-container">SCORE: <span id="score-display">0</span></div>
+        <div id="level-display">WORLD 1-1</div>
+    </div>
+
+    <!-- Start Screen (Arabic) -->
+    <div id="start-screen" class="overlay">
+        <h1 class="mario-title">SUPER ENGLISH<br>ADVENTURE</h1>
+        <h2 class="teacher">TEACHER: FATEMA DWAHDE</h2>
+        
+        <div class="instructions">
+            <p><strong>كيفية اللعب:</strong></p>
+            <p>استخدم الأسهم ⬅️ ➡️ للحركة.</p>
+            <p>اضغط على مسطرة المسافة (Space) للقفז.</p>
+            <p>اضرب صناديق الأسئلة (❓) لجمع النقاط!</p>
+        </div>
+
+        <div class="input-group">
+            <label for="student-name" style="font-size: 22px; font-weight: bold;">اسم الطالب:</label>
+            <input type="text" id="student-name" placeholder="أدخل اسمك هنا..." autocomplete="off">
+        </div>
+
+        <button class="mario-btn" onclick="startGame()">العب الآن</button>
+        
+        <button class="teacher-btn" onclick="openTeacherDashboard()">لوحة المعلم</button>
+    </div>
+
+    <!-- PIN Modal -->
+    <div id="pin-modal" class="overlay hidden">
+        <div class="instructions" style="background: #fff; text-align: center; font-family: 'Tajawal', sans-serif;">
+            <h3 style="color: black; margin-top: 0;">أدخل كلمة المرور:</h3>
+            <input type="password" id="teacher-pin-input" style="font-size: 24px; padding: 10px; width: 150px; text-align: center; margin-bottom: 20px; border: 2px solid #000; border-radius: 5px;">
+            <br>
+            <button class="mario-btn" style="font-size: 20px; padding: 10px 20px;" onclick="checkPin()">دخول</button>
+            <button class="mario-btn" style="background: #888; font-size: 20px; padding: 10px 20px;" onclick="closePinModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <!-- Teacher Dashboard -->
+    <div id="dashboard-screen" class="overlay hidden">
+        <div class="dashboard-container">
+            <h2>لوحة تحكم المعلم - نتائج الطلاب</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>اسم الطالب</th>
+                        <th>النتيجة</th>
+                        <th>التاريخ والوقت</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboard-body">
+                    <!-- Data will be populated here from Google Sheets only -->
+                </tbody>
+            </table>
+            <div style="display: flex; justify-content: space-between;">
+                <button class="mario-btn" style="background: #E52521; font-size: 16px; padding: 10px;" onclick="clearData()">تحديث القائمة</button>
+                <button class="mario-btn" style="background: #888; font-size: 16px; padding: 10px;" onclick="closeTeacherDashboard()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="overlay hidden">
+        <h1 class="mario-title">LEVEL CLEARED!</h1>
+        <h2 style="color: white; font-family: 'Tajawal', sans-serif; font-size: 30px;">أحسنت عملاً!</h2>
+        <h2 style="color: #FFD700; font-family: 'Press Start 2P', cursive; font-size: 20px; margin: 20px 0; direction: ltr;">SCORE: <span id="final-score">0</span></h2>
+        <button class="mario-btn" onclick="location.reload()">العب مرة أخرى</button>
+    </div>
+
+    <!-- Question Modal -->
+    <div id="question-overlay" class="overlay hidden">
+        <div id="question-box">
+            <div id="q-instruction">اختر الإجابة الصحيحة:</div>
+            <div id="q-main">🍎</div>
+            <div id="q-options" class="options-grid">
+                <!-- Options populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="feedback-message" class="hidden">EXCELLENT! +10</div>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls">
+        <div class="mc-left-group">
+            <button id="btn-left" class="mc-btn">◀</button>
+            <button id="btn-right" class="mc-btn">▶</button>
+        </div>
+        <button id="btn-jump" class="mc-btn">▲</button>
+    </div>
+</div>
+
+<script>
+    // --- Data Management (Google Sheets ONLY) ---
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwD1XIDBCZWxL7d8JFNl5unRuHuRoqTsmWWLFJIbFDK2nZdu6ABjHqfRrxUae7ntsHisw/exec';
+
+    function saveStudentScore(score) {
+        const nameInput = document.getElementById('student-name').value.trim();
+        const studentName = nameInput !== '' ? nameInput : 'طالب مجهول';
+        
+        const data = {
+            name: studentName,
+            score: score,
+            date: new Date().toLocaleString('ar-EG')
+        };
+
+        // إرسال النتائج إلى Google Sheets
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify(data),
+            headers: {
+                'Content-Type': 'text/plain;charset=utf-8',
+            }
+        }).then(() => {
+            console.log('Score sent to Google Sheets.');
+        }).catch(error => {
+            console.error('Error sending score:', error);
+        });
+    }
+
+    // --- Teacher Dashboard Logic ---
+    function openTeacherDashboard() {
+        document.getElementById('pin-modal').classList.remove('hidden');
+        document.getElementById('teacher-pin-input').value = '';
+        document.getElementById('teacher-pin-input').focus();
+    }
+
+    function closePinModal() {
+        document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function checkPin() {
+        const pin = document.getElementById('teacher-pin-input').value;
+        if (pin === "1414") {
+            closePinModal();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('dashboard-screen').classList.remove('hidden');
+            renderDashboard();
+        } else {
+            alert("كلمة مرور خاطئة! (סיסמה שגויה)");
+        }
+    }
+
+    function closeTeacherDashboard() {
+        document.getElementById('dashboard-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+    }
+
+    function renderDashboard() {
+        const tbody = document.getElementById('dashboard-body');
+        tbody.innerHTML = '<tr><td colspan="3" style="font-weight: bold; color: #5C94FC;">جاري جلب البيانات من Google Sheets... ⏳</td></tr>';
+
+        // שליפת נתונים בלעדית מגוגל שייטס
+        fetch(GOOGLE_SCRIPT_URL)
+            .then(response => {
+                if (!response.ok) throw new Error("Network error");
+                return response.json();
+            })
+            .then(records => {
+                displayRecords(records, tbody);
+            })
+            .catch(error => {
+                console.error('Error fetching from Google Sheets:', error);
+                tbody.innerHTML = '<tr><td colspan="3" style="color: #E52521; font-weight: bold;">فشل جلب البيانات. تأكد من إعدادات النشر (Anyone) في Google Script.</td></tr>';
+            });
+    }
+
+    function displayRecords(records, tbody) {
+        tbody.innerHTML = '';
+        
+        if (!records || records.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3">لا توجد بيانات حالياً في الملف.</td></tr>';
+            return;
+        }
+
+        // מיון לפי הציון הגבוה ביותר
+        records.sort((a, b) => b.score - a.score);
+
+        records.forEach(record => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${record.name}</td>
+                <td style="font-weight: bold; color: #4CAF50;">${record.score}</td>
+                <td style="direction: ltr;">${record.date}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function clearData() {
+        // רענון הנתונים מגוגל שייטס
+        renderDashboard();
+    }
+
+    // --- Audio System (Synthesized Retro Sounds) ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol=0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const sound = {
+        jump: () => { playTone(300, 'square', 0.1, 0.05); setTimeout(() => playTone(400, 'square', 0.2, 0.05), 50); },
+        bump: () => playTone(150, 'sawtooth', 0.1, 0.1),
+        coin: () => { playTone(987.77, 'square', 0.08, 0.05); setTimeout(() => playTone(1318.51, 'square', 0.2, 0.05), 80); },
+        correct: () => { playTone(523, 'square', 0.1); setTimeout(() => playTone(659, 'square', 0.1), 100); setTimeout(() => playTone(783, 'square', 0.2), 200); },
+        wrong: () => { playTone(200, 'sawtooth', 0.2); setTimeout(() => playTone(150, 'sawtooth', 0.3), 150); },
+        win: () => { playTone(523, 'square', 0.1); setTimeout(() => playTone(659, 'square', 0.1), 150); setTimeout(() => playTone(783, 'square', 0.1), 300); setTimeout(() => playTone(1046, 'square', 0.4), 450); }
+    };
+
+    // --- Game Data & Questions ---
+    const questionBank = {
+        level1: [
+            { type: 'pic2word', inst: "ما هذا؟ (What is this?)", content: '🍎', options: ['apple', 'car', 'house'], answer: 'apple' },
+            { type: 'word2pic', inst: "اختر الصورة الصحيحة لـ (DOG):", content: 'DOG', options: ['🐶', '🐱', '🐭'], answer: '🐶' },
+            { type: 'fill', inst: "أكمل الكلمة (Complete the word):", content: 'C _ T 🐱', options: ['A', 'E', 'I'], answer: 'A' },
+            { type: 'pic2word', inst: "ما هذا؟", content: '🚗', options: ['bus', 'car', 'bike'], answer: 'car' },
+            { type: 'word2pic', inst: "اختر الصورة الصحيحة لـ (SUN):", content: 'SUN', options: ['🌞', '🌙', '⭐'], answer: '🌞' }
+        ],
+        level2: [
+            { type: 'pic2word', inst: "ما هذا؟", content: '🚀', options: ['rocket', 'train', 'plane'], answer: 'rocket' },
+            { type: 'fill', inst: "أكمل الكلمة:", content: 'S T _ R ⭐', options: ['A', 'O', 'U'], answer: 'A' },
+            { type: 'word2pic', inst: "اختر الصورة لـ (MOON):", content: 'MOON', options: ['🌞', '🌙', '☁️'], answer: '🌙' },
+            { type: 'pic2word', inst: "ما هذا؟", content: '👽', options: ['alien', 'boy', 'dog'], answer: 'alien' },
+            { type: 'fill', inst: "أكمل الكلمة:", content: 'E A R _ H 🌍', options: ['T', 'S', 'P'], answer: 'T' }
+        ]
+    };
+
+    // --- Game Engine Variables ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameState = 'start';
+    let currentLevelIdx = 0;
+    let score = 0;
+    let frames = 0;
+    let currentActiveBlock = null;
+
+    const keys = { right: false, left: false, up: false };
+    const camera = { x: 0, y: 0 };
+
+    const player = {
+        x: 50, y: 300, width: 24, height: 32,
+        vx: 0, vy: 0, 
+        speed: 6.5,
+        jumpPower: -11.5,
+        gravity: 0.5,
+        maxFallSpeed: 12,
+        friction: 0.8, 
+        isGrounded: false,
+        isJumping: false,
+        jumpHoldFrames: 0,
+        maxJumpHold: 20,
+        facingRight: true,
+        walkingFrame: 0
+    };
+
+    let platforms = [];
+    let qBlocks = [];
+    let scenery = [];
+    let particles = [];
+    let enemies = [];
+    let floatingTexts = [];
+    let goal = { x: 0, y: 0, width: 40, height: 160 };
+
+    // --- Input Handling ---
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' || e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (gameState !== 'playing') return;
+        if (e.code === 'ArrowRight') keys.right = true;
+        if (e.code === 'ArrowLeft') keys.left = true;
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+            if (player.isGrounded && !player.isJumping) {
+                player.vy = player.jumpPower;
+                player.isGrounded = false;
+                player.isJumping = true;
+                player.jumpHoldFrames = 0;
+                sound.jump();
+            }
+            keys.up = true;
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowRight') keys.right = false;
+        if (e.code === 'ArrowLeft') keys.left = false;
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+            keys.up = false;
+            player.isJumping = false;
+        }
+    });
+
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const btnJump = document.getElementById('btn-jump');
+
+    const handleTouch = (btn, key, isJump) => {
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameState !== 'playing') return;
+            if (isJump) {
+                if (player.isGrounded && !player.isJumping) {
+                    player.vy = player.jumpPower;
+                    player.isGrounded = false;
+                    player.isJumping = true;
+                    player.jumpHoldFrames = 0;
+                    sound.jump();
+                }
+                keys.up = true;
+            } else {
+                keys[key] = true;
+            }
+        }, {passive: false});
+
+        btn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (isJump) {
+                keys.up = false;
+                player.isJumping = false;
+            } else {
+                keys[key] = false;
+            }
+        }, {passive: false});
+    };
+
+    handleTouch(btnLeft, 'left', false);
+    handleTouch(btnRight, 'right', false);
+    handleTouch(btnJump, 'up', true);
+
+    function buildLevel(levelIdx) {
+        platforms = [];
+        qBlocks = [];
+        scenery = [];
+        enemies = [];
+        floatingTexts = [];
+        
+        player.x = 50;
+        player.y = 200;
+        player.vx = 0;
+        player.vy = 0;
+        camera.x = 0;
+        
+        document.getElementById('level-display').innerText = "WORLD " + (levelIdx + 1) + "-1";
+        const isUnderground = levelIdx === 1;
+        document.getElementById('game-wrapper').style.backgroundColor = isUnderground ? "#000" : "#5C94FC";
+
+        let groundY = 500;
+        let lastX = 0;
+        const levelQuestions = levelIdx === 0 ? [...questionBank.level1] : [...questionBank.level2];
+        
+        for (let i = 0; i < 6; i++) {
+            let platW = 300 + Math.random() * 200;
+            platforms.push({ x: lastX, y: groundY, w: platW, h: 150 });
+            
+            if (levelQuestions.length > 0 && i > 0) {
+                let q = levelQuestions.shift();
+                qBlocks.push({ 
+                    x: lastX + platW/2, 
+                    y: groundY - 120 - (Math.random() * 50), 
+                    w: 32, h: 32,
+                    active: true,
+                    question: q,
+                    bumpOffset: 0
+                });
+            }
+
+            if (!isUnderground && i % 2 === 0) {
+                scenery.push({ type: 'cloud', x: lastX + 50, y: 100 + Math.random()*50 });
+                scenery.push({ type: 'bush', x: lastX + 100, y: groundY - 32 });
+            }
+            
+            if (i > 0 && Math.random() > 0.4) {
+                enemies.push({
+                    x: lastX + platW - 60,
+                    y: groundY - 32,
+                    w: 32, h: 32,
+                    vx: -1,
+                    alive: true,
+                    startX: lastX + 50,
+                    endX: lastX + platW - 10
+                });
+            }
+
+            lastX += platW + (80 + Math.random() * 60);
+        }
+
+        platforms.push({ x: lastX, y: groundY, w: 400, h: 150 });
+        platforms.push({ x: lastX + 50, y: groundY - 32, w: 32, h: 32 });
+        platforms.push({ x: lastX + 82, y: groundY - 64, w: 32, h: 64 });
+        platforms.push({ x: lastX + 114, y: groundY - 96, w: 32, h: 96 });
+
+        goal = { x: lastX + 250, y: groundY - 160, width: 8, height: 160 };
+    }
+
+    function updatePhysics() {
+        if (gameState !== 'playing') return;
+
+        if (keys.right) { player.vx += 0.8; player.facingRight = true; player.walkingFrame+=0.3; }
+        else if (keys.left) { player.vx -= 0.8; player.facingRight = false; player.walkingFrame+=0.3; }
+        else { player.walkingFrame = 0; }
+        
+        player.vx *= player.friction;
+        if (player.vx > player.speed) player.vx = player.speed;
+        if (player.vx < -player.speed) player.vx = -player.speed;
+
+        player.x += player.vx;
+
+        for (let p of platforms) {
+            if (isColliding(player, p)) {
+                if (player.vx > 0) { player.x = p.x - player.width; player.vx = 0; }
+                else if (player.vx < 0) { player.x = p.x + p.w; player.vx = 0; }
+            }
+        }
+
+        if (keys.up && player.isJumping) {
+            player.jumpHoldFrames++;
+            if (player.jumpHoldFrames < player.maxJumpHold) {
+                player.vy -= 0.4;
+            } else {
+                player.isJumping = false;
+            }
+        }
+
+        player.vy += player.gravity;
+        if (player.vy > player.maxFallSpeed) player.vy = player.maxFallSpeed;
+        player.y += player.vy;
+        player.isGrounded = false;
+
+        for (let p of platforms) {
+            if (isColliding(player, p)) {
+                if (player.vy > 0) {
+                    player.y = p.y - player.height;
+                    player.vy = 0;
+                    player.isGrounded = true;
+                    player.isJumping = false;
+                } else if (player.vy < 0) {
+                    player.y = p.y + p.h;
+                    player.vy = 0;
+                    player.isJumping = false;
+                }
+            }
+        }
+
+        for (let b of qBlocks) {
+            if (isColliding(player, b)) {
+                let fromBelow = (player.y > b.y + b.h - 15) && player.vy < 0;
+                let fromTop = (player.y + player.height < b.y + 15) && player.vy > 0;
+                if (fromBelow) {
+                    player.y = b.y + b.h;
+                    player.vy = 0;
+                    player.isJumping = false;
+                    if (b.active) hitQuestionBlock(b);
+                    else sound.bump();
+                } else if (fromTop) {
+                    player.y = b.y - player.height;
+                    player.vy = 0;
+                    player.isGrounded = true;
+                } else {
+                    if (player.vx > 0) { player.x = b.x - player.width; player.vx = 0; }
+                    else if (player.vx < 0) { player.x = b.x + b.w; player.vx = 0; }
+                }
+            }
+            if (b.bumpOffset > 0) {
+                b.bumpOffset -= 2;
+                if (b.bumpOffset < 0) b.bumpOffset = 0;
+            }
+        }
+
+        for (let e of enemies) {
+            if (!e.alive) continue;
+            e.x += e.vx;
+            if (e.x <= e.startX || e.x + e.w >= e.endX) {
+                e.vx *= -1;
+            }
+            if (isColliding(player, e)) {
+                if (player.vy > 0 && player.y + player.height < e.y + 15) {
+                    e.alive = false;
+                    player.vy = -8;
+                    sound.bump();
+                    score += 50;
+                    document.getElementById('score-display').innerText = score;
+                    floatingTexts.push({
+                        x: e.x + e.w / 2,
+                        y: e.y,
+                        text: "50",
+                        vy: -2,
+                        life: 40,
+                        maxLife: 40
+                    });
+                } else {
+                    sound.wrong();
+                    player.x = 50; player.y = 200; player.vx = 0; player.vy = 0;
+                }
+            }
+        }
+
+        if (player.y > canvas.height + 100) {
+            player.x = 50; player.y = 200; player.vx = 0; player.vy = 0;
+            sound.wrong();
+        }
+
+        let targetCamX = player.x - canvas.width / 2.5;
+        camera.x += (targetCamX - camera.x) * 0.1;
+        if(camera.x < 0) camera.x = 0;
+
+        if (player.x + player.width > goal.x && player.x < goal.x + goal.width && player.y + player.height > goal.y) {
+            levelComplete();
+        }
+    }
+
+    function isColliding(r1, r2) {
+        return r1.x < r2.x + (r2.w || r2.width) &&
+               r1.x + r1.width > r2.x &&
+               r1.y < r2.y + (r2.h || r2.height) &&
+               r1.y + r1.height > r2.y;
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(Math.floor(-camera.x), Math.floor(-camera.y));
+
+        for (let s of scenery) {
+            if (s.type === 'cloud') {
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(s.x, s.y, 64, 24);
+                ctx.fillRect(s.x + 16, s.y - 16, 32, 16);
+            } else if (s.type === 'bush') {
+                ctx.fillStyle = '#13bb13';
+                ctx.fillRect(s.x, s.y, 64, 32);
+                ctx.fillRect(s.x + 16, s.y - 16, 32, 16);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(s.x + 10, s.y + 10, 4, 4);
+                ctx.fillRect(s.x + 40, s.y + 5, 4, 4);
+            }
+        }
+
+        const isUnderground = currentLevelIdx === 1;
+        const groundColor = isUnderground ? '#0066FF' : '#c84c0c';
+        const shadowColor = isUnderground ? '#000088' : '#882200';
+        
+        for (let p of platforms) {
+            for(let bx = p.x; bx < p.x + p.w; bx += 32) {
+                for(let by = p.y; by < p.y + p.h; by += 32) {
+                    let bw = Math.min(32, p.x + p.w - bx);
+                    let bh = Math.min(32, p.y + p.h - by);
+                    ctx.fillStyle = groundColor;
+                    ctx.fillRect(bx, by, bw, bh);
+                    ctx.fillStyle = '#ffcca6';
+                    ctx.fillRect(bx, by, bw, 2);
+                    ctx.fillRect(bx, by, 2, bh);
+                    ctx.fillStyle = shadowColor;
+                    ctx.fillRect(bx, by + bh - 2, bw, 2);
+                    ctx.fillRect(bx + bw - 2, by, 2, bh);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(bx, by + 15, bw, 2);
+                    ctx.fillRect(bx + 15, by, 2, 15);
+                    ctx.fillRect(bx + 31, by + 15, 2, 15);
+                }
+            }
+        }
+
+        ctx.fillStyle = '#888';
+        ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+        ctx.fillStyle = '#13bb13';
+        ctx.beginPath();
+        ctx.arc(goal.x + goal.width/2, goal.y, 8, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(goal.x - 30, goal.y + 20, 30, 25);
+
+        for (let b of qBlocks) {
+            let drawY = b.y - b.bumpOffset;
+            if (b.active) {
+                ctx.fillStyle = '#f8ad50';
+                ctx.fillRect(b.x, drawY, b.w, b.h);
+                ctx.fillStyle = '#882200';
+                ctx.fillRect(b.x + b.w - 4, drawY + 4, 4, b.h - 4);
+                ctx.fillRect(b.x + 4, drawY + b.h - 4, b.w - 4, 4);
+                ctx.fillStyle = '#c84c0c';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (Math.floor(frames / 15) % 2 === 0) {
+                    ctx.fillText('?', b.x + b.w/2, drawY + b.h/2 + 2);
+                }
+            } else {
+                ctx.fillStyle = '#882200';
+                ctx.fillRect(b.x, drawY, b.w, b.h);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(b.x + 4, drawY + 4, 4, 4);
+                ctx.fillRect(b.x + b.w - 8, drawY + 4, 4, 4);
+                ctx.fillRect(b.x + 4, drawY + b.h - 8, 4, 4);
+                ctx.fillRect(b.x + b.w - 8, drawY + b.h - 8, 4, 4);
+            }
+        }
+
+        for (let e of enemies) {
+            if (!e.alive) continue;
+            ctx.save();
+            ctx.translate(Math.floor(e.x + e.w/2), Math.floor(e.y + e.h/2));
+            if (Math.floor(frames / 15) % 2 === 0) ctx.scale(-1, 1);
+            ctx.fillStyle = '#8B4513';
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, Math.PI, 0); 
+            ctx.fill();
+            ctx.fillRect(-16, 0, 32, 12); 
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(-8, 12, 6, Math.PI, 0); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, 12, 6, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-8, -4, 4, 8);
+            ctx.fillRect(4, -4, 4, 8);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(-6, -4, 2, 4);
+            ctx.fillRect(6, -4, 2, 4);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-4, -4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(4, -4); ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(Math.floor(player.x + player.width/2), Math.floor(player.y + player.height/2));
+        if (!player.facingRight) ctx.scale(-1, 1);
+        let wStep = Math.floor(player.walkingFrame) % 3;
+        ctx.fillStyle = '#E52521';
+        ctx.fillRect(-6, -16, 16, 6);
+        ctx.fillRect(-8, -4, 16, 12);
+        ctx.fillStyle = '#ffcca6';
+        ctx.fillRect(-4, -10, 12, 6);
+        if (!player.isGrounded) ctx.fillRect(-12, -14, 4, 4);
+        else ctx.fillRect(-12, 0, 4, 4);
+        ctx.fillRect(8, 0, 4, 4);
+        ctx.fillStyle = '#4c2800';
+        ctx.fillRect(4, -10, 2, 4);
+        ctx.fillRect(0, -6, 10, 2);
+        ctx.fillRect(-8, -10, 4, 6);
+        ctx.fillStyle = '#0066FF';
+        ctx.fillRect(-6, 4, 12, 10);
+        ctx.fillStyle = '#4c2800';
+        if (!player.isGrounded) { ctx.fillRect(-10, 12, 8, 6); ctx.fillRect(4, 10, 8, 6); }
+        else if (wStep === 1 && Math.abs(player.vx) > 0.5) { ctx.fillRect(-4, 14, 8, 4); ctx.fillRect(6, 12, 6, 4); }
+        else if (wStep === 2 && Math.abs(player.vx) > 0.5) { ctx.fillRect(-10, 12, 8, 4); ctx.fillRect(2, 14, 8, 4); }
+        else { ctx.fillRect(-10, 14, 8, 4); ctx.fillRect(2, 14, 8, 4); }
+        ctx.restore();
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.y += p.vy;
+            p.vy += 0.5;
+            p.life--;
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(p.x, p.y, 8, 14);
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            let ft = floatingTexts[i];
+            ft.y += ft.vy;
+            ft.life--;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px "Press Start 2P", cursive';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 4;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        ctx.restore();
+    }
+
+    function hitQuestionBlock(block) {
+        sound.coin();
+        block.active = false;
+        block.bumpOffset = 10;
+        particles.push({ x: block.x + block.w/2 - 4, y: block.y - 10, vy: -8, life: 20 });
+        setTimeout(() => {
+            gameState = 'question';
+            keys.left = false; keys.right = false; keys.up = false; 
+            currentActiveBlock = block;
+            showQuestion(block.question);
+        }, 150);
+    }
+
+    function showQuestion(qObj) {
+        document.getElementById('question-overlay').classList.remove('hidden');
+        document.getElementById('q-instruction').innerText = qObj.inst;
+        document.getElementById('q-main').innerText = qObj.content;
+        const optionsContainer = document.getElementById('q-options');
+        optionsContainer.innerHTML = ''; 
+        let shuffled = [...qObj.options].sort(() => Math.random() - 0.5);
+        shuffled.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, qObj.answer, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct, btnElement) {
+        if (selected === correct) {
+            sound.correct();
+            score += 100;
+            document.getElementById('score-display').innerText = score;
+            closeQuestionModal(true);
+        } else {
+            sound.wrong();
+            btnElement.classList.add('wrong-shake');
+            setTimeout(() => { closeQuestionModal(false); }, 500);
+        }
+    }
+
+    function closeQuestionModal(isCorrect) {
+        document.getElementById('question-overlay').classList.add('hidden');
+        const fb = document.getElementById('feedback-message');
+        if (isCorrect) { fb.innerText = "+100"; fb.style.color = "#FFD700"; }
+        else { fb.innerText = "טעות! (WRONG)"; fb.style.color = "#E52521"; }
+        fb.classList.remove('hidden');
+        fb.classList.add('float-anim');
+        setTimeout(() => {
+            fb.classList.add('hidden');
+            fb.classList.remove('float-anim');
+            gameState = 'playing';
+        }, 1000);
+    }
+
+    function levelComplete() {
+        gameState = 'transition';
+        sound.win();
+        player.vx = 0; player.vy = 0;
+        setTimeout(() => {
+            currentLevelIdx++;
+            if (currentLevelIdx < 2) { buildLevel(currentLevelIdx); gameState = 'playing'; }
+            else { showEndScreen(); }
+        }, 3000);
+    }
+
+    function showEndScreen() {
+        gameState = 'end';
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        saveStudentScore(score);
+    }
+
+    function gameLoop() {
+        frames++;
+        if (gameState === 'playing' || gameState === 'transition') {
+            updatePhysics();
+            draw();
+        } else if (gameState === 'question') {
+            draw();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+        const nameInput = document.getElementById('student-name').value.trim();
+        if(nameInput === "") {
+            alert("الرجاء إدخال اسمك أولاً! (אנא הכנס שם תחילה)");
+            document.getElementById('student-name').focus();
+            return;
+        }
+        initAudio();
+        document.getElementById('start-screen').classList.add('hidden');
+        currentLevelIdx = 0;
+        score = 0;
+        document.getElementById('score-display').innerText = score;
+        buildLevel(currentLevelIdx);
+        gameState = 'playing';
+    }
+
+    buildLevel(0);
+    draw(); 
+    requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
